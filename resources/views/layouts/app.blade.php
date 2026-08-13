@@ -142,7 +142,6 @@ label {
 input[type="text"],
 input[type="number"],
 select {
-    width: 100%;
     font-size: 19px;
     padding: 14px 16px;
     border: 2px solid #b8cfe0;
