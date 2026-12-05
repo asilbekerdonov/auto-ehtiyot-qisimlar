@@ -11,6 +11,14 @@ if ! grep -q "^APP_KEY=base64:" /var/www/html/.env; then
   php artisan key:generate --force
 fi
 
+# 2.5. Директории и права для публичного хранилища (volume product_images)
+mkdir -p /var/www/html/storage/app/public/products /var/www/html/storage/app/public/cars
+chown -R www-data:www-data /var/www/html/storage/app/public
+chmod -R u+rwX,g+rwX,o+rX /var/www/html/storage/app/public
+if [ ! -L /var/www/html/public/storage ]; then
+  php artisan storage:link || true
+fi
+
 # 3. Ожидание базы (через PDO, как это делает Laravel)
 echo "Waiting for database..."
 until php -r '
