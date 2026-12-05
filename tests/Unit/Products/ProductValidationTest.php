@@ -28,7 +28,7 @@ class ProductValidationTest extends TestCase
         $this->assertEquals(['required', 'string', 'max:255'], $rules['title']);
         $this->assertEquals(['required', 'exists:categories,id'], $rules['category_id']);
         $this->assertEquals(['required', 'numeric', 'min:0'], $rules['cost_price']);
-        $this->assertEquals(['required', 'numeric', 'min:0'], $rules['markup']);
+        $this->assertEquals(['nullable', 'numeric', 'min:0'], $rules['markup']);
         $this->assertEquals(['required', 'exists:warehouses,id'], $rules['warehouse_id']);
         $this->assertEquals(['required', 'integer', 'min:0'], $rules['quantity']);
     }
@@ -52,7 +52,6 @@ class ProductValidationTest extends TestCase
         $this->assertArrayHasKey('title', $validator->errors()->toArray());
         $this->assertArrayHasKey('category_id', $validator->errors()->toArray());
         $this->assertArrayHasKey('cost_price', $validator->errors()->toArray());
-        $this->assertArrayHasKey('markup', $validator->errors()->toArray());
         $this->assertArrayHasKey('warehouse_id', $validator->errors()->toArray());
         $this->assertArrayHasKey('quantity', $validator->errors()->toArray());
     }
@@ -67,6 +66,22 @@ class ProductValidationTest extends TestCase
             'category_id' => $category->id,
             'cost_price' => 200000,
             'markup' => 100000,
+            'warehouse_id' => $warehouse->id,
+            'quantity' => 10,
+        ], (new StoreRequest())->rules());
+
+        $this->assertFalse($validator->fails());
+    }
+
+    public function test_store_request_passes_without_markup()
+    {
+        $category = Category::create(['title' => 'Кузовные']);
+        $warehouse = Warehouse::create(['title' => 'Склад №1']);
+
+        $validator = Validator::make([
+            'title' => 'Крыло',
+            'category_id' => $category->id,
+            'cost_price' => 200000,
             'warehouse_id' => $warehouse->id,
             'quantity' => 10,
         ], (new StoreRequest())->rules());

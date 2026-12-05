@@ -317,7 +317,7 @@
 
                 <div>
                     <label for="edit-markup">Наценка</label>
-                    <input type="text" inputmode="numeric" id="edit-markup" name="markup" class="number-spaced" required>
+                    <input type="text" inputmode="numeric" id="edit-markup" name="markup" class="number-spaced">
                 </div>
 
                 <div>

@@ -41,8 +41,8 @@ class ProductsExport implements FromCollection, WithHeadings, WithMapping, Shoul
             $product->position->title ?? '',
             $product->color->title ?? '',
             (int) $product->cost_price,
-            (int) $product->markup,
-            (int) $product->cost_price + (int) $product->markup,
+            (int) ($product->markup ?? 0),
+            (int) $product->cost_price + (int) ($product->markup ?? 0),
             $product->quantities->sum('quantity'),
         ];
     }

@@ -241,8 +241,8 @@
             </div>
 
             <div>
-                <label for="markup">Наценка</label>
-                <input type="text" inputmode="numeric" id="markup" name="markup" value="{{ old('markup') }}" class="number-spaced" placeholder="15 000" required>
+                <label for="markup">Нацппенка</label>
+                <input type="text" inputmode="numeric" id="markup" name="markup" value="{{ old('markup') }}" class="number-spaced" placeholder="15 000" >
             </div>
 
             <div>

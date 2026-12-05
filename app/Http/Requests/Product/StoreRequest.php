@@ -21,7 +21,7 @@ class StoreRequest extends FormRequest
             'cost_price' => ['required', 'numeric', 'min:0'],
             'position_id' => ['nullable', 'exists:positions,id'],
             'color_id' => ['nullable', 'exists:colors,id'],
-            'markup' => ['required', 'numeric', 'min:0'],
+            'markup' => ['nullable', 'numeric', 'min:0'],
             'warehouse_id' => ['required', 'exists:warehouses,id'],
             'quantity' => ['required', 'integer', 'min:0'],
             'image' => ['nullable', 'image', 'max:4096'],
@@ -38,7 +38,6 @@ class StoreRequest extends FormRequest
             'cost_price.required' => 'Укажите себестоимость',
             'cost_price.numeric' => 'Себестоимость должна быть числом',
             'cost_price.min' => 'Себестоимость не может быть отрицательной',
-            'markup.required' => 'Укажите наценку',
             'markup.numeric' => 'Наценка должна быть числом',
             'markup.min' => 'Наценка не может быть отрицательной',
             'warehouse_id.required' => 'Выберите склад',
@@ -53,9 +52,11 @@ class StoreRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $markup = trim((string) $this->input('markup'));
+
         $this->merge([
             'cost_price' => str_replace(' ', '', (string) $this->input('cost_price')),
-            'markup' => str_replace(' ', '', (string) $this->input('markup')),
+            'markup' => $markup === '' ? null : str_replace(' ', '', $markup),
             'quantity' => str_replace(' ', '', (string) $this->input('quantity')),
         ]);
     }

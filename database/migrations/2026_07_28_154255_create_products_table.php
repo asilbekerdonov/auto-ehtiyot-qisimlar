@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('image')->nullable();
             $table->string('title');
             $table->decimal('cost_price', 12, 2);
-            $table->decimal('markup', 12, 2);
+            $table->decimal('markup', 12, 2)->nullable();
             $table->softDeletes();
             $table->timestamps();
         });

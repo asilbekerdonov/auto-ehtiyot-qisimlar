@@ -59,7 +59,7 @@ class Product extends Model
     // Себестоимость + наценка = цена продажи
     public function getSellingPriceAttribute(): float
     {
-        return (float) $this->cost_price + (float) $this->markup;
+        return (float) $this->cost_price + (float) ($this->markup ?? 0);
     }
 
     // Суммарный остаток по всем складам.
