@@ -5,7 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Вход — Автозапчасти</title>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+            * { box-sizing: border-box; margin: 0; padding: 0; }
+            .show-password {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 8px;
+        font-size: 16px;
+        cursor: pointer;
+    }
+    .show-password input {
+        width: 20px;
+        height: 20px;
+        accent-color: #024989;
+        cursor: pointer;
+    }
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
             background: #ffffff;
@@ -104,9 +118,17 @@
                 <label for="password">Пароль</label>
                 <input type="password" id="password" name="password" required>
             </div>
-
+            <label class="show-password">
+                <input type="checkbox" id="show-password">
+                Показать пароль
+            </label>
             <button type="submit">Войти</button>
         </form>
     </div>
+    <script>
+    document.getElementById('show-password').addEventListener('change', function () {
+        document.getElementById('password').type = this.checked ? 'text' : 'password';
+    });
+</script>
 </body>
 </html>
