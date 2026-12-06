@@ -3,219 +3,71 @@
 @section('title', 'Товары — Автозапчасти')
 
 @section('styles')
-<style>
-/* ===== Блок "Категории + Товары" ===== */
-.goods-layout {
-    display: grid;
-    grid-template-columns: 25% 75%;
-    border: 2px solid #024989;
-    border-radius: 10px;
-    overflow: hidden;
-}
-
-/* Категории (десктоп: вертикальный список) */
-.goods-categories {
-    background: #024989;
-    color: #fff;
-}
-.goods-categories-title {
-    padding: 16px 18px;
-    font-size: 20px;
-    font-weight: 500;
-    border-bottom: 1px solid rgba(255,255,255,0.3);
-}
-.goods-cat-link {
-    display: block;
-    padding: 16px 18px;
-    font-size: 19px;
-    text-decoration: none;
-    color: #fff;
-    border-bottom: 1px solid rgba(255,255,255,0.15);
-}
-.goods-cat-link.active {
-    background: rgba(255,255,255,0.18);
-    font-weight: 500;
-}
-
-/* Карточки товаров */
-.goods-content {
-    padding: 20px;
-    background: #fff;
-}
-.goods-search-input {
-    width: 100%;
-    margin-bottom: 20px;
-}
-.goods-export-row {
-    display: flex;
-    justify-content: flex-end;
-    margin-bottom: 12px;
-
-}
-.goods-products-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-}
-.product-card {
-    border: 2px solid #024989;
-    border-radius: 12px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-}
-.product-card img {
-    width: 100%;
-    height: 500px;
-    object-fit: cover;
-    display: block;
-    background: #e8f0f7;
-}
-.product-card--deferred {
-    content-visibility: auto;
-    contain-intrinsic-size: auto none auto 640px;
-}
-.product-card-body {
-    padding: 16px 18px;
-}
-
-/* Статусы дозагрузки товаров */
-.goods-status {
-    margin-top: 20px;
-    padding: 14px 16px;
-    border-radius: 10px;
-    font-size: 17px;
-    text-align: center;
-}
-.goods-loader {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    color: #024989;
-    background: #f2f7fc;
-    border: 1px solid #cfe0f0;
-}
-.goods-spinner {
-    width: 20px;
-    height: 20px;
-    border: 3px solid #cfe0f0;
-    border-top-color: #024989;
-    border-radius: 50%;
-    animation: goods-spin 0.8s linear infinite;
-}
-@keyframes goods-spin {
-    to { transform: rotate(360deg); }
-}
-.goods-error {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    color: #8a1f1f;
-    background: #fdf2f2;
-    border: 1px solid #f2c6c6;
-}
-.goods-retry-btn {
-    padding: 8px 16px;
-    font-size: 16px;
-    font-weight: 500;
-    color: #fff;
-    background: #024989;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-}
-.goods-retry-btn:hover {
-    background: #033b6e;
-}
-.goods-end-message {
-    color: #555;
-    font-size: 16px;
-}
-
-/* ===== Мобильные экраны ===== */
-@media (max-width: 700px) {
-    /* Сайдбар и контент идут друг под другом, а не колонками */
-    .goods-layout {
-        grid-template-columns: 1fr;
-        border-radius: 12px;
-    }
-
-    /* Категории превращаются в горизонтальную прокручиваемую ленту сверху */
-    .goods-categories {
-        display: flex;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-    }
-    .goods-categories::-webkit-scrollbar {
-        display: none;
-    }
-    .goods-categories-title {
-        display: none; /* заголовок "Категории" не нужен на узком экране, экономим место */
-    }
-    .goods-cat-link {
-        flex-shrink: 0;
-        white-space: nowrap;
-        padding: 14px 18px;
-        font-size: 16px;
-        border-bottom: none;
-        border-right: 1px solid rgba(255,255,255,0.15);
-    }
-
-    .goods-content {
-        padding: 16px;
-    }
-
-    /* Товары — по одному в ряд, шире, по центру */
-    .goods-products-grid {
-        grid-template-columns: 1fr;
-        max-width: 480px;
-        margin: 0 auto;
-        gap: 20px;
-    }
-    .product-card img {
-        height: 260px;
-    }
-    .product-card--deferred {
-        contain-intrinsic-size: auto none auto 420px;
-    }
-    .goods-export-row {
-        justify-content: stretch;
-    }
-    .goods-export-row a {
-        width: 100%;
-        text-align: center;
-    }
-}
-</style>
+    <link rel="stylesheet" href="{{ asset('css/pages/goods.css') }}">
 @endsection
 
 @section('content')
     @php
         // Заглушка, пока у товара нет фото
         $placeholder = 'https://placehold.co/500x300/e8f0f7/024989?text=Фото+товара';
+
+        // Ссылки фильтров сохраняют остальные выбранные фильтры (категория, авто, поиск)
+        $goodsFilterUrl = function (array $overrides = []) use ($selectedCategoryId, $selectedCarId, $search) {
+            $filters = array_merge([
+                'category' => $selectedCategoryId,
+                'car' => $selectedCarId,
+                'search' => $search,
+            ], $overrides);
+
+            return route('goods', array_filter(
+                $filters,
+                fn ($value) => $value !== null && $value !== ''
+            ));
+        };
+
+        $goodsEmptyMessage = $search !== ''
+            ? 'Ничего не найдено.'
+            : ($selectedCarId ? 'У этого автомобиля пока нет товаров.' : 'В этой категории пока нет товаров.');
     @endphp
 
     <div class="goods-layout">
-        {{-- Категории --}}
+        {{-- Фильтры: категории и автомобили --}}
         <div class="goods-categories">
-            <div class="goods-categories-title">Категории</div>
+            <div class="goods-filter-group">
+                <div class="goods-categories-title">Категории</div>
+                <div class="goods-filter-links">
+                    <a href="{{ $goodsFilterUrl(['category' => null]) }}"
+                        class="goods-cat-link {{ !$selectedCategoryId ? 'active' : '' }}">
+                        Все категории
+                    </a>
 
-            <a href="{{ route('goods') }}" class="goods-cat-link {{ !$selectedCategoryId ? 'active' : '' }}">
-                Все категории
-            </a>
+                    @foreach ($categories as $category)
+                        <a href="{{ $goodsFilterUrl(['category' => $category->id]) }}"
+                            class="goods-cat-link {{ (string) $selectedCategoryId === (string) $category->id ? 'active' : '' }}">
+                            {{ $category->title }}
+                        </a>
+                    @endforeach
+                </div>
+            </div>
 
-            @foreach ($categories as $category)
-                <a href="{{ route('goods', ['category' => $category->id]) }}"
-                    class="goods-cat-link {{ (string) $selectedCategoryId === (string) $category->id ? 'active' : '' }}">
-                    {{ $category->title }}
-                </a>
-            @endforeach
+            <div class="goods-filter-group">
+                <div class="goods-categories-title">Автомобили</div>
+                <div class="goods-filter-links">
+                    <a href="{{ $goodsFilterUrl(['car' => null]) }}"
+                        class="goods-cat-link {{ !$selectedCarId ? 'active' : '' }}">
+                        Все автомобили
+                    </a>
+
+                    @forelse ($cars as $car)
+                        <a href="{{ $goodsFilterUrl(['car' => $car->id]) }}"
+                            class="goods-cat-link {{ (string) $selectedCarId === (string) $car->id ? 'active' : '' }}">
+                            {{ $car->title }}
+                        </a>
+                    @empty
+                        <span class="goods-filter-empty">Марки авто ещё не добавлены</span>
+                    @endforelse
+                </div>
+            </div>
         </div>
 
         {{-- Карточки товаров --}}
@@ -226,7 +78,7 @@
                 placeholder="Например: буф — покажет «Буфер» и похожие"
                 autocomplete="off">
             <div class="goods-export-row">
-                <a href="{{ route('goods.export') }}" class="btn-primary" style="text-decoration:none; display:inline-block; padding:12px 20px; font-size:17px; text-align:center;">
+                <a href="{{ route('goods.export') }}" class="btn-primary inline-goods-text-decoration-571a4d64">
                     Экспорт в Excel
                 </a>
             </div>
@@ -234,49 +86,50 @@
                 class="goods-products-grid"
                 data-fetch-url="{{ route('goods') }}"
                 data-category-id="{{ $selectedCategoryId ?? '' }}"
+                data-car-id="{{ $selectedCarId ?? '' }}"
                 data-search="{{ $search }}"
                 data-current-page="{{ $products->currentPage() }}"
                 data-has-more="{{ $products->hasMorePages() ? '1' : '0' }}">
                 @include('partials.goods-products', ['products' => $products, 'placeholder' => $placeholder])
             </div>
-            <p id="goods-empty-message" style="display:{{ $products->isEmpty() ? 'block' : 'none' }}; font-size:19px; color:#555; margin-top:16px;">
-                {{ $search !== '' ? 'Ничего не найдено.' : 'В этой категории пока нет товаров.' }}
+            <p id="goods-empty-message" class="inline-goods-font-size-752da52d {{ $products->isEmpty() ? 'goods-empty-visible' : '' }}">
+                {{ $goodsEmptyMessage }}
             </p>
-            <div id="goods-loading" class="goods-status goods-loader" style="display:none;" role="status" aria-live="polite">
+            <div id="goods-loading" class="goods-status goods-loader inline-goods-display-6b99de8b" role="status" aria-live="polite">
                 <span class="goods-spinner" aria-hidden="true"></span>
                 <span>Загрузка товаров...</span>
             </div>
-            <div id="goods-error" class="goods-status goods-error" style="display:none;" role="alert">
+            <div id="goods-error" class="goods-status goods-error inline-goods-display-6b99de8b" role="alert">
                 <span>Не удалось загрузить товары. Попробуйте ещё раз.</span>
                 <button type="button" id="goods-retry-btn" class="goods-retry-btn">Повторить</button>
             </div>
-            <div id="goods-end-message" class="goods-status goods-end-message" style="display:none;">
+            <div id="goods-end-message" class="goods-status goods-end-message inline-goods-display-6b99de8b">
                 Все товары загружены.
             </div>
-            <div id="goods-scroll-sentinel" aria-hidden="true" style="height:1px;"></div>
+            <div id="goods-scroll-sentinel" aria-hidden="true" class="inline-goods-height-fb237ab3"></div>
         </div>
     </div>
 
     {{-- Модальное окно "Изменить товар" --}}
-    <div id="edit-product-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:1000; align-items:center; justify-content:center; padding:20px;">
-        <div style="background:#fff; border:2px solid #024989; border-radius:10px; padding:24px; max-width:500px; width:100%; max-height:90vh; overflow-y:auto;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-                <div style="font-size:22px; font-weight:600; color:#024989;">Изменить товар</div>
-                <button type="button" onclick="closeEditProductModal()" aria-label="Закрыть" style="border:none; background:none; font-size:30px; line-height:1; color:#024989; cursor:pointer;">&times;</button>
+    <div id="edit-product-modal" class="inline-goods-display-2ae070d8">
+        <div class="inline-goods-background-b003d314">
+            <div class="inline-goods-display-e646592f">
+                <div class="inline-goods-font-size-5a77046c">Изменить товар</div>
+                <button type="button" onclick="closeEditProductModal()" aria-label="Закрыть" class="inline-goods-border-a5c9c30a">&times;</button>
             </div>
 
-            <form id="edit-product-form" method="POST" action="" enctype="multipart/form-data" style="display:grid; gap:18px;">
+            <form id="edit-product-form" method="POST" action="" enctype="multipart/form-data" class="inline-goods-display-c38b7b92">
                 @csrf
                 @method('PUT')
 
-                <div id="edit-current-image-wrap" style="display:none;">
+                <div id="edit-current-image-wrap" class="inline-goods-display-6b99de8b">
                     <label>Текущее фото</label>
-                    <img id="edit-current-image" src="" alt="" style="width:120px; height:90px; object-fit:cover; border-radius:8px; border:2px solid #b8cfe0; display:block;">
+                    <img id="edit-current-image" src="" alt="" class="inline-goods-width-efe77b8c">
                 </div>
 
                 <div>
                     <label for="edit-image">Новое фото (необязательно)</label>
-                    <input type="file" id="edit-image" name="image" accept="image/*" style="width:100%; font-size:17px; padding:10px 0;">
+                    <input type="file" id="edit-image" name="image" accept="image/*" class="inline-goods-width-c08b5e06">
                 </div>
 
                 <div>
@@ -432,6 +285,7 @@
 
             const fetchUrl = grid.dataset.fetchUrl;
             const categoryId = grid.dataset.categoryId || '';
+            const carId = grid.dataset.carId || '';
 
             const state = {
                 search: (grid.dataset.search || '').trim(),
@@ -454,6 +308,9 @@
                 if (categoryId !== '') {
                     url.searchParams.set('category', categoryId);
                 }
+                if (carId !== '') {
+                    url.searchParams.set('car', carId);
+                }
                 if (searchValue !== '') {
                     url.searchParams.set('search', searchValue);
                 }
@@ -467,6 +324,11 @@
                     url.searchParams.set('category', categoryId);
                 } else {
                     url.searchParams.delete('category');
+                }
+                if (carId !== '') {
+                    url.searchParams.set('car', carId);
+                } else {
+                    url.searchParams.delete('car');
                 }
                 if (searchValue !== '') {
                     url.searchParams.set('search', searchValue);
@@ -561,7 +423,9 @@
 
                     emptyMessage.textContent = searchValue !== ''
                         ? 'Ничего не найдено.'
-                        : 'В этой категории пока нет товаров.';
+                        : (carId !== ''
+                            ? 'У этого автомобиля пока нет товаров.'
+                            : 'В этой категории пока нет товаров.');
                     emptyMessage.style.display = grid.children.length === 0 ? 'block' : 'none';
                     endMessage.style.display = (!state.hasMore && grid.children.length > 0 && state.currentPage > 1)
                         ? 'block'

@@ -44,6 +44,7 @@ class GoodsControllerTest extends TestCase
                 ->once()
                 ->with([
                     'category_id' => null,
+                    'car_id' => null,
                     'search' => '',
                 ], GoodsController::PER_PAGE)
                 ->andReturn($products);
@@ -60,6 +61,7 @@ class GoodsControllerTest extends TestCase
         $response->assertViewHas('colors');
         $response->assertViewHas('products', $products);
         $response->assertViewHas('selectedCategoryId', null);
+        $response->assertViewHas('selectedCarId', null);
         $response->assertViewHas('search', '');
     }
 
@@ -72,6 +74,7 @@ class GoodsControllerTest extends TestCase
                 ->once()
                 ->with([
                     'category_id' => (string) $category->id,
+                    'car_id' => null,
                     'search' => 'буфер',
                 ], GoodsController::PER_PAGE)
                 ->andReturn(new LengthAwarePaginator([], 0, GoodsController::PER_PAGE));
@@ -87,6 +90,79 @@ class GoodsControllerTest extends TestCase
         $response->assertViewHas('search', 'буфер');
     }
 
+    public function test_index_passes_car_filter_to_repository()
+    {
+        $car = Car::create(['title' => 'Cobalt']);
+
+        $this->mock(ProductRepositoryInterface::class, function ($mock) use ($car) {
+            $mock->shouldReceive('paginateWithStock')
+                ->once()
+                ->with([
+                    'category_id' => null,
+                    'car_id' => (string) $car->id,
+                    'search' => '',
+                ], GoodsController::PER_PAGE)
+                ->andReturn(new LengthAwarePaginator([], 0, GoodsController::PER_PAGE));
+        });
+
+        $response = $this->get(route('goods', ['car' => $car->id]));
+
+        $response->assertStatus(200);
+        $response->assertViewHas('selectedCarId', (string) $car->id);
+    }
+
+    public function test_index_renders_cars_filter_section_with_all_cars()
+    {
+        Car::create(['title' => 'Cobalt']);
+        Car::create(['title' => 'Nexia']);
+
+        $response = $this->get(route('goods'));
+
+        $response->assertStatus(200);
+        $response->assertSee('Автомобили');
+        $response->assertSee('Все автомобили');
+        $response->assertSee('Cobalt');
+        $response->assertSee('Nexia');
+        $response->assertSee('data-car-id=""', false);
+    }
+
+    public function test_index_ajax_filters_products_by_selected_car()
+    {
+        $category = Category::create(['title' => 'Кузовные']);
+        $cobalt = Car::create(['title' => 'Cobalt']);
+        $nexia = Car::create(['title' => 'Nexia']);
+
+        Product::create([
+            'title' => 'Бампер Cobalt',
+            'category_id' => $category->id,
+            'car_id' => $cobalt->id,
+            'cost_price' => 100000,
+            'markup' => 50000,
+        ]);
+        Product::create([
+            'title' => 'Бампер Nexia',
+            'category_id' => $category->id,
+            'car_id' => $nexia->id,
+            'cost_price' => 100000,
+            'markup' => 50000,
+        ]);
+
+        $response = $this->getJson(route('goods', ['car' => $cobalt->id]), [
+            'X-Requested-With' => 'XMLHttpRequest',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'current_page' => 1,
+                'has_more' => false,
+                'total' => 1,
+            ]);
+
+        $html = $response->json('html');
+        $this->assertStringContainsString('Бампер Cobalt', $html);
+        $this->assertStringNotContainsString('Бампер Nexia', $html);
+    }
+
     public function test_index_trims_search_query()
     {
         $this->mock(ProductRepositoryInterface::class, function ($mock) {
@@ -94,6 +170,7 @@ class GoodsControllerTest extends TestCase
                 ->once()
                 ->with([
                     'category_id' => null,
+                    'car_id' => null,
                     'search' => 'буфер',
                 ], GoodsController::PER_PAGE)
                 ->andReturn(new LengthAwarePaginator([], 0, GoodsController::PER_PAGE));

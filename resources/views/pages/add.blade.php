@@ -3,165 +3,21 @@
 @section('title', 'Добавить — Автозапчасти')
 
 @section('styles')
-<style>
-.add-tabs {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr 1fr;
-    gap: 16px;
-    margin-bottom: 24px;
-}
-.add-tab-btn {
-    font-size: 18px;
-    border: none;
-    cursor: pointer;
-}
-.add-panel {
-    border: 2px solid #024989;
-    border-radius: 10px;
-    padding: 24px;
-    margin-bottom: 20px;
-}
-.add-panel-title {
-    font-size: 22px;
-    font-weight: 600;
-    color: #024989;
-    margin-bottom: 20px;
-}
-.add-form {
-    display: grid;
-    gap: 18px;
-    max-width: 460px;
-}
-.inline-add-form {
-    display: flex;
-    gap: 12px;
-    max-width: 520px;
-    margin-bottom: 24px;
-}
-.inline-add-form input[type="text"] {
-    flex: 1;
-}
-.list-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 0;
-    border-bottom: 1px solid #e2e2e2;
-    font-size: 19px;
-}
-.list-row-delete-btn {
-    padding: 8px 16px;
-    font-size: 16px;
-    border-radius: 8px;
-    border: 2px solid #a32d2d;
-    background: #fff;
-    color: #a32d2d;
-    cursor: pointer;
-    flex-shrink: 0;
-    white-space: nowrap;
-}
-.cars-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 16px;
-}
-.car-item-card {
-    border: 2px solid #024989;
-    border-radius: 12px;
-    overflow: hidden;
-    background: #fff;
-}
-.car-item-card img {
-    width: 100%;
-    height: 120px;
-    object-fit: cover;
-    background: #e8f0f7;
-}
-.car-item-body {
-    padding: 12px 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-}
-.car-item-title {
-    font-size: 17px;
-    font-weight: 500;
-}
-.car-item-delete-btn {
-    padding: 6px 14px;
-    font-size: 14px;
-    border-radius: 6px;
-    border: 2px solid #a32d2d;
-    background: #fff;
-    color: #a32d2d;
-    cursor: pointer;
-    flex-shrink: 0;
-}
-
-/* ===== Планшеты ===== */
-@media (max-width: 700px) {
-    /* 4 вкладки -> 2х2, читаемее и легче нажимать пальцем */
-    .add-tabs {
-        grid-template-columns: 1fr 1fr;
-        gap: 12px;
-    }
-    .add-tab-btn {
-        font-size: 16px;
-    }
-
-    .add-panel {
-        padding: 16px;
-    }
-    .add-panel-title {
-        font-size: 19px;
-    }
-
-    /* Форма добавления категории/склада: инпут и кнопка друг под другом */
-    .inline-add-form {
-        flex-direction: column;
-        max-width: none;
-    }
-    .inline-add-form button {
-        width: 100%;
-    }
-
-    /* Строка списка (категория/склад + Удалить): длинное название не выталкивает кнопку за экран */
-    .list-row {
-        flex-wrap: wrap;
-        font-size: 17px;
-    }
-
-    .cars-grid {
-        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-        gap: 12px;
-    }
-    .car-item-body {
-        flex-wrap: wrap;
-    }
-}
-
-@media (max-width: 380px) {
-    .add-tabs {
-        grid-template-columns: 1fr;
-    }
-}
-</style>
+    <link rel="stylesheet" href="{{ asset('css/pages/add.css') }}">
 @endsection
 
 @section('content')
 
     @if (session('success'))
-        <div style="padding:14px 18px; margin-bottom:20px; background:#e6f4ea; border:2px solid #2e7d32; color:#2e7d32; border-radius:10px; font-size:18px;">
+        <div class="inline-add-padding-bb7c0605">
             {{ session('success') }}
         </div>
     @endif
 
     @if ($errors->any())
-        <div style="padding:14px 18px; margin-bottom:20px; background:#fdecea; border:2px solid #a32d2d; color:#a32d2d; border-radius:10px; font-size:18px;">
-            <div style="font-weight:600; margin-bottom:6px;">Проверьте форму:</div>
-            <ul style="padding-left:20px;">
+        <div class="inline-add-padding-3614b0a9">
+            <div class="inline-add-font-weight-a618cbf4">Проверьте форму:</div>
+            <ul class="inline-add-padding-left-d967c90f">
                 @foreach ($errors->all() as $error)
                     <li>{{ $error }}</li>
                 @endforeach
@@ -186,7 +42,7 @@
 
             <div>
                 <label for="image">Фото товара</label>
-                <input type="file" id="image" name="image" accept="image/*" style="width:100%; font-size:17px; padding:10px 0;">
+                <input type="file" id="image" name="image" accept="image/*" class="inline-add-width-c08b5e06">
             </div>
 
             <div>
@@ -254,7 +110,7 @@
                 </select>
             </div>
 
-            <hr style="border:none; border-top:1px solid #e2e2e2; margin:4px 0;">
+            <hr class="inline-add-border-dd9a1266">
 
             <div>
                 <label for="warehouse_id">Склад</label>
@@ -277,13 +133,13 @@
     </div>
 
     {{-- Категория --}}
-    <div data-panel="category" class="add-panel" style="display:none;">
+    <div data-panel="category" class="add-panel inline-add-display-6b99de8b">
         <div class="add-panel-title">Категории</div>
 
         <form method="POST" action="{{ route('categories.store') }}" class="inline-add-form">
             @csrf
             <input type="text" name="title" placeholder="Название категории" required>
-            <button type="submit" class="btn-primary" style="padding:14px 24px;">Добавить</button>
+            <button type="submit" class="btn-primary inline-add-padding-cfc669f7">Добавить</button>
         </form>
 
         <div>
@@ -297,19 +153,19 @@
                     </form>
                 </div>
             @empty
-                <p style="font-size:18px; color:#555;">Категорий пока нет.</p>
+                <p class="inline-add-font-size-87d5f0b1">Категорий пока нет.</p>
             @endforelse
         </div>
     </div>
 
     {{-- Склад --}}
-    <div data-panel="warehouse" class="add-panel" style="display:none;">
+    <div data-panel="warehouse" class="add-panel inline-add-display-6b99de8b">
         <div class="add-panel-title">Склады</div>
 
         <form method="POST" action="{{ route('warehouses.store') }}" class="inline-add-form">
             @csrf
             <input type="text" name="title" placeholder="Название склада" required>
-            <button type="submit" class="btn-primary" style="padding:14px 24px;">Добавить</button>
+            <button type="submit" class="btn-primary inline-add-padding-cfc669f7">Добавить</button>
         </form>
 
         <div>
@@ -323,26 +179,26 @@
                     </form>
                 </div>
             @empty
-                <p style="font-size:18px; color:#555;">Складов пока нет.</p>
+                <p class="inline-add-font-size-87d5f0b1">Складов пока нет.</p>
             @endforelse
         </div>
     </div>
 
 
 {{-- Марка авто --}}
-<div data-panel="car" class="add-panel" style="display:none;">
+<div data-panel="car" class="add-panel inline-add-display-6b99de8b">
     <div class="add-panel-title">Марки авто</div>
 
-    <form method="POST" action="{{ route('cars.store') }}" enctype="multipart/form-data" style="display:grid; gap:18px; max-width:520px; margin-bottom:24px;">
+    <form method="POST" action="{{ route('cars.store') }}" enctype="multipart/form-data" class="inline-add-display-86880e0d">
         @csrf
         <div>
             <label for="car_image">Фото марки авто</label>
-            <input type="file" id="car_image" name="image" accept="image/*" style="width:100%; font-size:17px; padding:10px 0;">
+            <input type="file" id="car_image" name="image" accept="image/*" class="inline-add-width-c08b5e06">
         </div>
 
-        <div style="display:flex; gap:12px; flex-wrap:wrap;">
-            <input type="text" name="title" placeholder="Например, Chevrolet Cobalt" required style="flex:1; min-width:180px;">
-            <button type="submit" class="btn-primary" style="padding:14px 24px;">Добавить</button>
+        <div class="inline-add-display-c79bb030">
+            <input type="text" name="title" placeholder="Например, Chevrolet Cobalt" required class="inline-add-flex-effb74fb">
+            <button type="submit" class="btn-primary inline-add-padding-cfc669f7">Добавить</button>
         </div>
     </form>
 
@@ -361,7 +217,7 @@
                 </div>
             </div>
         @empty
-            <p style="font-size:18px; color:#555; grid-column:1/-1;">Марок пока нет.</p>
+            <p class="inline-add-font-size-6848cec1">Марок пока нет.</p>
         @endforelse
     </div>
 </div>

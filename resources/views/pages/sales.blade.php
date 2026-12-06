@@ -2,22 +2,26 @@
 
 @section('title', 'Корзина — Продажи')
 
+@section('styles')
+    <link rel="stylesheet" href="{{ asset('css/pages/sales.css') }}">
+@endsection
+
 @section('content')
 
-<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
-<a href="{{ route('sales.cars') }}" style="font-size:18px; color:#024989; text-decoration:none;">&larr; К машинам</a>
-<div style="font-size:26px; font-weight:600; color:#024989;">Корзина</div>
+<div class="inline-sales-display-af5526df">
+<a href="{{ route('sales.cars') }}" class="inline-sales-font-size-56cccabf">&larr; К машинам</a>
+<div class="inline-sales-font-size-ba1f8d7d">Корзина</div>
 <div></div>
 </div>
 
     @if (session('success'))
-<div style="padding:14px 18px; margin-bottom:20px; background:#e6f4ea; border:2px solid #2e7d32; color:#2e7d32; border-radius:10px; font-size:18px;">
+<div class="inline-sales-padding-bb7c0605">
             {{ session('success') }}
 </div>
     @endif
 
     @if ($errors->any())
-<div style="padding:14px 18px; margin-bottom:20px; background:#fdecea; border:2px solid #a32d2d; color:#a32d2d; border-radius:10px; font-size:18px;">
+<div class="inline-sales-padding-3614b0a9">
             @foreach ($errors->all() as $error)
 <div>{{ $error }}</div>
             @endforeach
@@ -25,82 +29,81 @@
     @endif
 
     @if (empty($items))
-<p style="font-size:19px; color:#555;">Корзина пуста. Выберите машину и добавьте запчасти.</p>
+<p class="inline-sales-font-size-c3dc65d2">Корзина пуста. Выберите машину и добавьте запчасти.</p>
     @else
 
         {{-- Отдельные формы удаления — вне формы оформления, чтобы не вкладывать <form> в <form> --}}
         @foreach ($items as $item)
-<form id="remove-form-{{ $item['key'] }}" method="POST" action="{{ route('sales.cart.remove', $item['key']) }}" style="display:none;">
+<form id="remove-form-{{ $item['key'] }}" method="POST" action="{{ route('sales.cart.remove', $item['key']) }}" class="inline-sales-display-6b99de8b">
                 @csrf
                 @method('DELETE')
 </form>
         @endforeach
 
-<form method="POST" action="{{ route('sales.checkout') }}" style="display:grid; gap:24px;">
+<form method="POST" action="{{ route('sales.checkout') }}" class="inline-sales-display-b25ef247">
             @csrf
 
-<div style="border:2px solid #024989; border-radius:10px; overflow:hidden;">
-<div style="display:grid; grid-template-columns: 2fr 1.2fr 1.2fr 0.8fr 1.7fr 1.4fr 0.9fr; background:#024989; color:#fff;">
-<div style="padding:14px 10px; font-size:16px; font-weight:500;">Товар</div>
-<div style="padding:14px 10px; font-size:16px; font-weight:500;">Склад</div>
-<div style="padding:14px 10px; font-size:16px; font-weight:500;">Себестоимость</div>
-<div style="padding:14px 10px; font-size:16px; font-weight:500;">Кол-во</div>
-<div style="padding:14px 10px; font-size:16px; font-weight:500;">Цена за шт</div>
-<div style="padding:14px 10px; font-size:16px; font-weight:500;">Сумма</div>
-<div style="padding:14px 10px;"></div>
+<div class="inline-sales-border-048204fb">
+<div class="inline-sales-display-365ac360">
+<div class="inline-sales-padding-9efd0dd5">Товар</div>
+<div class="inline-sales-padding-9efd0dd5">Склад</div>
+<div class="inline-sales-padding-9efd0dd5">Себестоимость</div>
+<div class="inline-sales-padding-9efd0dd5">Кол-во</div>
+<div class="inline-sales-padding-9efd0dd5">Цена за шт</div>
+<div class="inline-sales-padding-9efd0dd5">Сумма</div>
+<div class="inline-sales-padding-62a83b36"></div>
 </div>
 
                 @foreach ($items as $item)
-<div style="display:grid; grid-template-columns: 2fr 1.2fr 1.2fr 0.8fr 1.7fr 1.4fr 0.9fr; border-top:1px solid #e2e2e2; align-items:center;">
-<div style="padding:14px 10px; font-size:18px;">{{ $item['product']->title }}</div>
-<div style="padding:14px 10px; font-size:18px;">{{ $item['warehouse']->title ?? '—' }}</div>
-<div style="padding:14px 10px; font-size:17px; color:#777;">{{ number_format($item['product']->cost_price, 0, ',', ' ') }} сум</div>
-<div style="padding:14px 10px; font-size:18px;">{{ $item['quantity'] }}</div>
-<div style="padding:14px 10px;">
+<div class="inline-sales-display-f591ca4f">
+<div class="inline-sales-padding-97c954ce">{{ $item['product']->title }}</div>
+<div class="inline-sales-padding-97c954ce">{{ $item['warehouse']->title ?? '—' }}</div>
+<div class="inline-sales-padding-1cfd030e">{{ number_format($item['product']->cost_price, 0, ',', ' ') }} сум</div>
+<div class="inline-sales-padding-97c954ce">{{ $item['quantity'] }}</div>
+<div class="inline-sales-padding-62a83b36">
 <input type="text" inputmode="numeric"
 name="prices[{{ $item['key'] }}]"
 value="{{ old('prices.' . $item['key'], number_format($item['price_per_unit'], 0, '', ' ')) }}"
-class="number-spaced price-input"
-data-key="{{ $item['key'] }}"
-style="width:110px; font-size:17px; padding:10px 12px; border:2px solid #b8cfe0; border-radius:8px; outline:none;">
+class="number-spaced price-input inline-sales-width-342ec55a"
+data-key="{{ $item['key'] }}">
                             @error('prices.' . $item['key'])
-<div style="color:#a32d2d; font-size:14px; margin-top:6px; max-width:160px;">{{ $message }}</div>
+<div class="inline-sales-color-e18e1480">{{ $message }}</div>
                             @enderror
 </div>
-<div id="line-total-{{ $item['key'] }}" style="padding:14px 10px; font-size:18px; font-weight:600; color:#024989;">
+<div id="line-total-{{ $item['key'] }}" class="inline-sales-padding-183a0e26">
                             {{ number_format($item['line_total'], 0, ',', ' ') }} сум
 </div>
-<div style="padding:10px 10px;">
-<button type="submit" form="remove-form-{{ $item['key'] }}" style="padding:8px 14px; font-size:15px; border-radius:8px; border:2px solid #a32d2d; background:#fff; color:#a32d2d; cursor:pointer;">Убрать</button>
+<div class="inline-sales-padding-e2a739bb">
+<button type="submit" form="remove-form-{{ $item['key'] }}" class="inline-sales-padding-771ca9a0">Убрать</button>
 </div>
 </div>
                 @endforeach
 </div>
 
-<div style="font-size:24px; font-weight:600; color:#024989; text-align:right;">
+<div class="inline-sales-font-size-fb3b3b0b">
                 Итого: <span id="cart-total">{{ number_format($total, 0, ',', ' ') }}</span> сум
 </div>
 
             {{-- Оформление продажи --}}
-<div style="border:2px solid #024989; border-radius:10px; padding:24px; max-width:480px;">
-<div style="font-size:20px; font-weight:600; color:#024989; margin-bottom:20px;">Оформить продажу</div>
+<div class="inline-sales-border-7dc29e26">
+<div class="inline-sales-font-size-9609a091">Оформить продажу</div>
 
-<div style="display:grid; gap:18px;">
+<div class="inline-sales-display-c38b7b92">
 <div>
-<label style="margin-bottom:10px;">Статус оплаты</label>
-<div style="display:flex; gap:20px;">
-<label style="display:flex; align-items:center; gap:8px; font-weight:400; font-size:18px; color:#111;">
-<input type="radio" name="status" value="оплачено" checked style="width:22px; height:22px;" onchange="toggleDebtorFields()">
+<label class="inline-sales-margin-bottom-761d3add">Статус оплаты</label>
+<div class="inline-sales-display-dc08d07e">
+<label class="inline-sales-display-287cf5d8">
+<input type="radio" name="status" value="оплачено" checked onchange="toggleDebtorFields()" class="inline-sales-width-1df80752">
                                 Оплачено
 </label>
-<label style="display:flex; align-items:center; gap:8px; font-weight:400; font-size:18px; color:#111;">
-<input type="radio" name="status" value="долг" style="width:22px; height:22px;" onchange="toggleDebtorFields()">
+<label class="inline-sales-display-287cf5d8">
+<input type="radio" name="status" value="долг" onchange="toggleDebtorFields()" class="inline-sales-width-1df80752">
                                 В долг
 </label>
 </div>
 </div>
 
-<div id="debtor-fields" style="display:none; display:grid; gap:18px;">
+<div id="debtor-fields" class="inline-sales-display-21d86eb2">
 <div>
 <label for="customer_name">Имя клиента</label>
 <input type="text" id="customer_name" name="customer_name" placeholder="Например, Бен">

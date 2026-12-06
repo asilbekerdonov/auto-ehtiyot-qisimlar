@@ -308,4 +308,39 @@ class ProductRepositoryTest extends TestCase
         $this->assertEquals(1, $percentSearch->total());
         $this->assertEquals('Крыло 100%', $percentSearch->getCollection()->first()->title);
     }
+
+    public function test_paginate_with_stock_filters_by_car()
+    {
+        $cobalt = Car::create(['title' => 'Cobalt']);
+        $nexia = Car::create(['title' => 'Nexia']);
+
+        Product::create([
+            'title' => 'Бампер Cobalt',
+            'category_id' => $this->category->id,
+            'car_id' => $cobalt->id,
+            'cost_price' => 100000,
+            'markup' => 50000,
+        ]);
+        Product::create([
+            'title' => 'Бампер Nexia',
+            'category_id' => $this->category->id,
+            'car_id' => $nexia->id,
+            'cost_price' => 100000,
+            'markup' => 50000,
+        ]);
+        Product::create([
+            'title' => 'Бампер без авто',
+            'category_id' => $this->category->id,
+            'cost_price' => 100000,
+            'markup' => 50000,
+        ]);
+
+        $filtered = $this->repository->paginateWithStock([
+            'category_id' => $this->category->id,
+            'car_id' => $cobalt->id,
+        ], 12);
+
+        $this->assertEquals(1, $filtered->total());
+        $this->assertEquals('Бампер Cobalt', $filtered->getCollection()->first()->title);
+    }
 }

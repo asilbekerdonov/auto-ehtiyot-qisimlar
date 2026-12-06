@@ -26,11 +26,13 @@ class GoodsController extends Controller
     public function index(Request $request)
     {
         $selectedCategoryId = $request->query('category');
+        $selectedCarId = $request->query('car');
         $search = trim((string) $request->query('search', ''));
 
         // Используем репозиторий для постраничного получения товаров с остатками
         $products = $this->productRepository->paginateWithStock([
             'category_id' => $selectedCategoryId,
+            'car_id' => $selectedCarId,
             'search' => $search,
         ], self::PER_PAGE);
 
@@ -63,6 +65,7 @@ class GoodsController extends Controller
             'colors' => $colors,
             'products' => $products,
             'selectedCategoryId' => $selectedCategoryId,
+            'selectedCarId' => $selectedCarId,
             'search' => $search,
         ]);
     }
