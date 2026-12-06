@@ -2,16 +2,19 @@
 
 namespace Tests\Unit\Goods;
 
+use App\Http\Controllers\GoodsController;
 use App\Models\Car;
 use App\Models\Category;
 use App\Models\Color;
 use App\Models\Position;
+use App\Models\Product;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Repositories\Contracts\ProductRepositoryInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -34,18 +37,15 @@ class GoodsControllerTest extends TestCase
 
     public function test_index_returns_view_with_expected_data()
     {
-        // ВАЖНО: контракт ProductRepositoryInterface::getWithStock() возвращает
-        // Illuminate\Database\Eloquent\Collection, а НЕ Illuminate\Support\Collection.
-        // collect() создаёт Support\Collection — Mockery выбросит TypeError, если её вернуть.
-        $products = new \Illuminate\Database\Eloquent\Collection();
+        $products = new LengthAwarePaginator([], 0, GoodsController::PER_PAGE);
 
         $this->mock(ProductRepositoryInterface::class, function ($mock) use ($products) {
-            $mock->shouldReceive('getWithStock')
+            $mock->shouldReceive('paginateWithStock')
                 ->once()
                 ->with([
                     'category_id' => null,
                     'search' => '',
-                ])
+                ], GoodsController::PER_PAGE)
                 ->andReturn($products);
         });
 
@@ -68,13 +68,13 @@ class GoodsControllerTest extends TestCase
         $category = Category::create(['title' => 'Кузовные']);
 
         $this->mock(ProductRepositoryInterface::class, function ($mock) use ($category) {
-            $mock->shouldReceive('getWithStock')
+            $mock->shouldReceive('paginateWithStock')
                 ->once()
                 ->with([
                     'category_id' => (string) $category->id,
                     'search' => 'буфер',
-                ])
-                ->andReturn(new \Illuminate\Database\Eloquent\Collection());
+                ], GoodsController::PER_PAGE)
+                ->andReturn(new LengthAwarePaginator([], 0, GoodsController::PER_PAGE));
         });
 
         $response = $this->get(route('goods', [
@@ -90,13 +90,13 @@ class GoodsControllerTest extends TestCase
     public function test_index_trims_search_query()
     {
         $this->mock(ProductRepositoryInterface::class, function ($mock) {
-            $mock->shouldReceive('getWithStock')
+            $mock->shouldReceive('paginateWithStock')
                 ->once()
                 ->with([
                     'category_id' => null,
                     'search' => 'буфер',
-                ])
-                ->andReturn(new \Illuminate\Database\Eloquent\Collection());
+                ], GoodsController::PER_PAGE)
+                ->andReturn(new LengthAwarePaginator([], 0, GoodsController::PER_PAGE));
         });
 
         $response = $this->get(route('goods', ['search' => '  буфер  ']));
@@ -116,7 +116,9 @@ class GoodsControllerTest extends TestCase
         Color::create(['title' => 'Белый']);
 
         $this->mock(ProductRepositoryInterface::class, function ($mock) {
-            $mock->shouldReceive('getWithStock')->once()->andReturn(new \Illuminate\Database\Eloquent\Collection());
+            $mock->shouldReceive('paginateWithStock')
+                ->once()
+                ->andReturn(new LengthAwarePaginator([], 0, GoodsController::PER_PAGE));
         });
 
         $response = $this->get(route('goods'));
@@ -127,6 +129,153 @@ class GoodsControllerTest extends TestCase
         $this->assertCount(1, $response->viewData('units'));
         $this->assertCount(1, $response->viewData('positions'));
         $this->assertCount(1, $response->viewData('colors'));
+    }
+
+    public function test_index_paginates_products_on_initial_load()
+    {
+        $category = Category::create(['title' => 'Кузовные']);
+
+        for ($i = 1; $i <= GoodsController::PER_PAGE + 3; $i++) {
+            Product::create([
+                'title' => sprintf('Товар %02d', $i),
+                'category_id' => $category->id,
+                'cost_price' => 100000,
+                'markup' => 50000,
+            ]);
+        }
+
+        $response = $this->get(route('goods'));
+
+        $response->assertStatus(200);
+        $products = $response->viewData('products');
+        $this->assertCount(GoodsController::PER_PAGE, $products);
+        $this->assertTrue($products->hasMorePages());
+        $response->assertSee('data-has-more="1"', false);
+        $response->assertSee('data-current-page="1"', false);
+    }
+
+    public function test_index_ajax_returns_next_page_html_and_pagination_metadata()
+    {
+        $category = Category::create(['title' => 'Кузовные']);
+
+        for ($i = 1; $i <= GoodsController::PER_PAGE + 3; $i++) {
+            Product::create([
+                'title' => sprintf('Товар %02d', $i),
+                'category_id' => $category->id,
+                'cost_price' => 100000,
+                'markup' => 50000,
+            ]);
+        }
+
+        $page2Number = 2;
+        $response = $this->getJson(route('goods', ['page' => $page2Number]), [
+            'X-Requested-With' => 'XMLHttpRequest',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'current_page' => 2,
+                'last_page' => 2,
+                'has_more' => false,
+                'next_page' => null,
+                'total' => GoodsController::PER_PAGE + 3,
+            ]);
+
+        $html = $response->json('html');
+        $firstPage2 = sprintf('Товар %02d', GoodsController::PER_PAGE + 1);
+        $lastPage2 = sprintf('Товар %02d', GoodsController::PER_PAGE + 3);
+        $this->assertStringContainsString($firstPage2, $html);
+        $this->assertStringContainsString($lastPage2, $html);
+        $this->assertStringNotContainsString('Товар 01', $html);
+        $this->assertStringContainsString('openEditProductModal(this)', $html);
+        $this->assertStringContainsString('delete-product-form', $html);
+    }
+
+    public function test_index_ajax_preserves_category_and_search_across_pages()
+    {
+        $catA = Category::create(['title' => 'Кузовные']);
+        $catB = Category::create(['title' => 'Оптика']);
+
+        for ($i = 1; $i <= GoodsController::PER_PAGE + 2; $i++) {
+            Product::create([
+                'title' => sprintf('Бампер %02d', $i),
+                'category_id' => $catA->id,
+                'cost_price' => 100000,
+                'markup' => 50000,
+            ]);
+        }
+
+        Product::create([
+            'title' => 'Бампер чужой',
+            'category_id' => $catB->id,
+            'cost_price' => 100000,
+            'markup' => 50000,
+        ]);
+        Product::create([
+            'title' => 'Фара',
+            'category_id' => $catA->id,
+            'cost_price' => 100000,
+            'markup' => 50000,
+        ]);
+
+        $response = $this->getJson(route('goods', [
+            'category' => $catA->id,
+            'search' => 'Бампер',
+            'page' => 2,
+        ]), [
+            'X-Requested-With' => 'XMLHttpRequest',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'current_page' => 2,
+                'last_page' => 2,
+                'has_more' => false,
+                'total' => GoodsController::PER_PAGE + 2,
+            ]);
+
+        $html = $response->json('html');
+        $this->assertStringContainsString(sprintf('Бампер %02d', GoodsController::PER_PAGE + 1), $html);
+        $this->assertStringContainsString(sprintf('Бампер %02d', GoodsController::PER_PAGE + 2), $html);
+        $this->assertStringNotContainsString('Бампер чужой', $html);
+        $this->assertStringNotContainsString('Фара', $html);
+    }
+
+    public function test_index_ajax_search_finds_items_beyond_first_page()
+    {
+        $category = Category::create(['title' => 'Кузовные']);
+
+        for ($i = 1; $i <= GoodsController::PER_PAGE; $i++) {
+            Product::create([
+                'title' => sprintf('Амортизатор %02d', $i),
+                'category_id' => $category->id,
+                'cost_price' => 100000,
+                'markup' => 50000,
+            ]);
+        }
+
+        Product::create([
+            'title' => 'Якорный болт',
+            'category_id' => $category->id,
+            'cost_price' => 100000,
+            'markup' => 50000,
+        ]);
+
+        $response = $this->getJson(route('goods', [
+            'search' => 'Якорный',
+            'page' => 1,
+        ]), [
+            'X-Requested-With' => 'XMLHttpRequest',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'current_page' => 1,
+                'has_more' => false,
+                'total' => 1,
+            ]);
+
+        $this->assertStringContainsString('Якорный болт', $response->json('html'));
     }
 
     public function test_guest_is_redirected_to_login()

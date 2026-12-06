@@ -14,6 +14,8 @@ use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\ProductsExport;
 class GoodsController extends Controller
 {
+    public const PER_PAGE = 6;
+
     protected ProductRepositoryInterface $productRepository;
 
     public function __construct(ProductRepositoryInterface $productRepository)
@@ -23,27 +25,35 @@ class GoodsController extends Controller
 
     public function index(Request $request)
     {
+        $selectedCategoryId = $request->query('category');
+        $search = trim((string) $request->query('search', ''));
+
+        // Используем репозиторий для постраничного получения товаров с остатками
+        $products = $this->productRepository->paginateWithStock([
+            'category_id' => $selectedCategoryId,
+            'search' => $search,
+        ], self::PER_PAGE);
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'html' => view('partials.goods-products', [
+                    'products' => $products,
+                    'search' => $search,
+                    'deferRender' => $products->currentPage() > 1,
+                ])->render(),
+                'current_page' => $products->currentPage(),
+                'last_page' => $products->lastPage(),
+                'has_more' => $products->hasMorePages(),
+                'next_page' => $products->hasMorePages() ? $products->currentPage() + 1 : null,
+                'total' => $products->total(),
+            ]);
+        }
+
         $categories = Category::orderBy('title')->get();
         $cars = Car::orderBy('title')->get();
         $units = Unit::orderBy('title')->get();
         $positions = Position::orderBy('id')->get();
         $colors = Color::orderBy('id')->get();
-
-        $selectedCategoryId = $request->query('category');
-        $search = trim((string) $request->query('search', ''));
-
-        // Используем репозиторий для получения товаров с остатками
-        $products = $this->productRepository->getWithStock([
-            'category_id' => $selectedCategoryId,
-            'search' => $search,
-        ]);
-
-        if ($request->ajax()) {
-            return view('partials.goods-products', [
-                'products' => $products,
-                'search' => $search,
-            ]);
-        }
 
         return view('pages.goods', [
             'categories' => $categories,

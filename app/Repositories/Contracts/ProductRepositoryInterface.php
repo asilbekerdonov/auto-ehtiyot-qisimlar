@@ -3,6 +3,7 @@
 namespace App\Repositories\Contracts;
 
 use App\Models\Product;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 
@@ -57,6 +58,11 @@ interface ProductRepositoryInterface
      * Получить товары с остатками на складах
      */
     public function getWithStock(array $filters = []): Collection;
+
+    /**
+     * Получить товары с остатками на складах с постраничной пагинацией
+     */
+    public function paginateWithStock(array $filters = [], int $perPage = 12): LengthAwarePaginator;
 
     /**
      * Обновить количество товара на складе

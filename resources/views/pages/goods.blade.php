@@ -72,8 +72,68 @@
     display: block;
     background: #e8f0f7;
 }
+.product-card--deferred {
+    content-visibility: auto;
+    contain-intrinsic-size: auto none auto 640px;
+}
 .product-card-body {
     padding: 16px 18px;
+}
+
+/* Статусы дозагрузки товаров */
+.goods-status {
+    margin-top: 20px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    font-size: 17px;
+    text-align: center;
+}
+.goods-loader {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: #024989;
+    background: #f2f7fc;
+    border: 1px solid #cfe0f0;
+}
+.goods-spinner {
+    width: 20px;
+    height: 20px;
+    border: 3px solid #cfe0f0;
+    border-top-color: #024989;
+    border-radius: 50%;
+    animation: goods-spin 0.8s linear infinite;
+}
+@keyframes goods-spin {
+    to { transform: rotate(360deg); }
+}
+.goods-error {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    color: #8a1f1f;
+    background: #fdf2f2;
+    border: 1px solid #f2c6c6;
+}
+.goods-retry-btn {
+    padding: 8px 16px;
+    font-size: 16px;
+    font-weight: 500;
+    color: #fff;
+    background: #024989;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.goods-retry-btn:hover {
+    background: #033b6e;
+}
+.goods-end-message {
+    color: #555;
+    font-size: 16px;
 }
 
 /* ===== Мобильные экраны ===== */
@@ -121,6 +181,9 @@
     .product-card img {
         height: 260px;
     }
+    .product-card--deferred {
+        contain-intrinsic-size: auto none auto 420px;
+    }
     .goods-export-row {
         justify-content: stretch;
     }
@@ -157,90 +220,40 @@
 
         {{-- Карточки товаров --}}
         <div class="goods-content">
-            {{-- Живой поиск: чисто на клиенте, без запросов к серверу --}}
+            {{-- Серверный поиск с поддержкой постраничной дозагрузки --}}
             <input type="text" id="goods-search-input" class="goods-search-input"
-                placeholder="Например: буф — сразу покажет «Буфер» и похожие"
+                value="{{ $search }}"
+                placeholder="Например: буф — покажет «Буфер» и похожие"
                 autocomplete="off">
             <div class="goods-export-row">
                 <a href="{{ route('goods.export') }}" class="btn-primary" style="text-decoration:none; display:inline-block; padding:12px 20px; font-size:17px; text-align:center;">
                     Экспорт в Excel
                 </a>
             </div>
-            @if ($products->isEmpty())
-                <p style="font-size:19px; color:#555;">В этой категории пока нет товаров.</p>
-            @else
-                <div id="goods-products-grid" class="goods-products-grid">
-                    @foreach ($products as $product)
-                        <div class="product-card" data-search="{{ Str::lower($product->title) }}">
-                            <img src="{{ $product->image ? asset('storage/' . $product->image) : $placeholder }}" alt="{{ $product->title }}">
-                            <div class="product-card-body">
-                                {{-- Название с позицией и цветом сбоку --}}
-                                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
-                                    <span style="font-size:19px; font-weight:500;">{{ $product->title }}</span>
-                                    @if ($product->position)
-                                        <span style="font-size:15px; background:#e8f0f7; color:#024989; padding:2px 8px; border-radius:6px; font-weight:500;">
-                                            {{ $product->position->title }}
-                                        </span>
-                                    @endif
-                                    @if ($product->color)
-                                        <span style="font-size:15px; background:#e8f0f7; color:#024989; padding:2px 8px; border-radius:6px; font-weight:500;">
-                                            {{ $product->color->title }}
-                                        </span>
-                                    @endif
-                                </div>
-                                <div style="font-size:15px; color:#777; margin-bottom:8px;">{{ $product->category->title }}</div>
-
-                                @if ($product->car)
-                                    <div style="font-size:14px; color:#0a6b3a; margin-bottom:8px;">{{ $product->car->title }}</div>
-                                @endif
-                                <div style="font-size:18px; color:#024989; font-weight:600; margin-bottom:4px;">
-                                    {{ number_format($product->selling_price, 0, ',', ' ') }} сум
-                                </div>
-                                <div style="font-size:16px; color:#555; margin-bottom:12px;">Остаток: {{ $product->total_stock }} шт</div>
-
-                                <div style="display:flex; justify-content:flex-end; gap:10px;">
-                                    <button type="button"
-                                        class="icon-btn icon-btn--edit"
-                                        title="Изменить"
-                                        aria-label="Изменить товар"
-                                        onclick="openEditProductModal(this)"
-                                        data-update-url="{{ route('products.update', $product) }}"
-                                        data-title="{{ $product->title }}"
-                                        data-category-id="{{ $product->category_id }}"
-                                        data-position-id="{{ $product->position_id }}"
-                                        data-color-id="{{ $product->color_id }}"
-                                        data-car-id="{{ $product->car_id }}"
-                                        data-unit-id="{{ $product->unit_id }}"
-                                        data-cost-price="{{ (int) $product->cost_price }}"
-                                        data-markup="{{ (int) $product->markup }}"
-                                        data-image="{{ $product->image ? asset('storage/' . $product->image) : '' }}"
-                                        data-total-stock="{{ $product->total_stock }}">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M12 20h9"></path>
-                                            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-                                        </svg>
-                                    </button>
-
-                                    <form method="POST" action="{{ route('products.destroy', $product) }}" class="delete-product-form" data-title="{{ $product->title }}" style="margin:0;">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="icon-btn icon-btn--delete" title="Удалить" aria-label="Удалить товар">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="M3 6h18"></path>
-                                                <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-                                                <path d="M10 11v6"></path>
-                                                <path d="M14 11v6"></path>
-                                            </svg>
-                                        </button>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-                <p id="goods-empty-message" style="display:none; font-size:19px; color:#555; margin-top:16px;">Ничего не найдено.</p>
-            @endif
+            <div id="goods-products-grid"
+                class="goods-products-grid"
+                data-fetch-url="{{ route('goods') }}"
+                data-category-id="{{ $selectedCategoryId ?? '' }}"
+                data-search="{{ $search }}"
+                data-current-page="{{ $products->currentPage() }}"
+                data-has-more="{{ $products->hasMorePages() ? '1' : '0' }}">
+                @include('partials.goods-products', ['products' => $products, 'placeholder' => $placeholder])
+            </div>
+            <p id="goods-empty-message" style="display:{{ $products->isEmpty() ? 'block' : 'none' }}; font-size:19px; color:#555; margin-top:16px;">
+                {{ $search !== '' ? 'Ничего не найдено.' : 'В этой категории пока нет товаров.' }}
+            </p>
+            <div id="goods-loading" class="goods-status goods-loader" style="display:none;" role="status" aria-live="polite">
+                <span class="goods-spinner" aria-hidden="true"></span>
+                <span>Загрузка товаров...</span>
+            </div>
+            <div id="goods-error" class="goods-status goods-error" style="display:none;" role="alert">
+                <span>Не удалось загрузить товары. Попробуйте ещё раз.</span>
+                <button type="button" id="goods-retry-btn" class="goods-retry-btn">Повторить</button>
+            </div>
+            <div id="goods-end-message" class="goods-status goods-end-message" style="display:none;">
+                Все товары загружены.
+            </div>
+            <div id="goods-scroll-sentinel" aria-hidden="true" style="height:1px;"></div>
         </div>
     </div>
 
@@ -394,35 +407,246 @@
             });
         });
 
-        document.querySelectorAll('.delete-product-form').forEach(function (form) {
-            form.addEventListener('submit', function (e) {
-                const title = form.dataset.title || 'этот товар';
-                if (!confirm('Удалить «' + title + '»? Это действие нельзя отменить.')) {
-                    e.preventDefault();
-                }
-            });
+        document.addEventListener('submit', function (e) {
+            const form = e.target.closest('.delete-product-form');
+            if (!form) return;
+
+            const title = form.dataset.title || 'этот товар';
+            if (!confirm('Удалить «' + title + '»? Это действие нельзя отменить.')) {
+                e.preventDefault();
+            }
         });
 
-        // --- Живой клиентский поиск: без сервера, без задержек ---
-        const goodsSearchInput = document.getElementById('goods-search-input');
-        if (goodsSearchInput) {
-            const productCards = document.querySelectorAll('.product-card');
+        // --- Постраничная дозагрузка (infinite scroll) и серверный поиск ---
+        (function () {
+            const grid = document.getElementById('goods-products-grid');
+            const sentinel = document.getElementById('goods-scroll-sentinel');
+            const loadingBox = document.getElementById('goods-loading');
+            const errorBox = document.getElementById('goods-error');
+            const retryBtn = document.getElementById('goods-retry-btn');
+            const endMessage = document.getElementById('goods-end-message');
             const emptyMessage = document.getElementById('goods-empty-message');
+            const goodsSearchInput = document.getElementById('goods-search-input');
 
-            goodsSearchInput.addEventListener('input', function () {
-                const query = goodsSearchInput.value.trim().toLowerCase();
-                let visibleCount = 0;
+            if (!grid || !sentinel) return;
 
-                productCards.forEach(function (card) {
-                    const isMatch = card.dataset.search.includes(query);
-                    card.style.display = isMatch ? '' : 'none';
-                    if (isMatch) visibleCount++;
+            const fetchUrl = grid.dataset.fetchUrl;
+            const categoryId = grid.dataset.categoryId || '';
+
+            const state = {
+                search: (grid.dataset.search || '').trim(),
+                currentPage: Number(grid.dataset.currentPage || 1),
+                hasMore: grid.dataset.hasMore === '1',
+                isLoading: false,
+                failedPage: null,
+                failedReplace: false,
+                controller: null,
+                requestSeq: 0,
+                loadedIds: new Set(
+                    Array.from(grid.querySelectorAll('[data-product-id]')).map(function (el) {
+                        return el.dataset.productId;
+                    })
+                ),
+            };
+
+            function buildRequestUrl(page, searchValue) {
+                const url = new URL(fetchUrl, window.location.origin);
+                if (categoryId !== '') {
+                    url.searchParams.set('category', categoryId);
+                }
+                if (searchValue !== '') {
+                    url.searchParams.set('search', searchValue);
+                }
+                url.searchParams.set('page', String(page));
+                return url;
+            }
+
+            function syncBrowserUrl(searchValue) {
+                const url = new URL(window.location.href);
+                if (categoryId !== '') {
+                    url.searchParams.set('category', categoryId);
+                } else {
+                    url.searchParams.delete('category');
+                }
+                if (searchValue !== '') {
+                    url.searchParams.set('search', searchValue);
+                } else {
+                    url.searchParams.delete('search');
+                }
+                url.searchParams.delete('page');
+                window.history.replaceState({}, '', url.toString());
+            }
+
+            let observer = null;
+
+            function refreshObserver() {
+                if (!observer) return;
+                observer.unobserve(sentinel);
+                if (state.hasMore && state.failedPage === null) {
+                    observer.observe(sentinel);
+                }
+            }
+
+            async function loadPage(page, options) {
+                const opts = options || {};
+                const replace = Boolean(opts.replace);
+                const searchValue = typeof opts.searchValue === 'string' ? opts.searchValue : state.search;
+                const isRetry = Boolean(opts.isRetry);
+
+                if (!replace) {
+                    if (state.isLoading || !state.hasMore) return;
+                    if (!isRetry && state.failedPage !== null) return;
+                }
+
+                if (replace && state.controller) {
+                    state.controller.abort();
+                }
+
+                const seq = ++state.requestSeq;
+                const controller = new AbortController();
+                state.controller = controller;
+                state.isLoading = true;
+                state.failedPage = null;
+                state.failedReplace = false;
+
+                errorBox.style.display = 'none';
+                endMessage.style.display = 'none';
+                loadingBox.style.display = 'flex';
+
+                if (replace) {
+                    emptyMessage.style.display = 'none';
+                    state.loadedIds.clear();
+                }
+
+                const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function'
+                    ? AbortSignal.any([controller.signal, AbortSignal.timeout(15000)])
+                    : controller.signal;
+
+                try {
+                    const response = await fetch(buildRequestUrl(page, searchValue).toString(), {
+                        method: 'GET',
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json',
+                        },
+                        signal: signal,
+                    });
+
+                    if (!response.ok) {
+                        throw new Error('HTTP ' + response.status);
+                    }
+
+                    const data = await response.json();
+                    if (seq !== state.requestSeq) return;
+
+                    const tpl = document.createElement('template');
+                    tpl.innerHTML = data.html || '';
+
+                    const newNodes = [];
+                    for (const node of Array.from(tpl.content.children)) {
+                        const id = node.dataset ? node.dataset.productId : null;
+                        if (id && state.loadedIds.has(id)) continue;
+                        if (id) state.loadedIds.add(id);
+                        newNodes.push(node);
+                    }
+
+                    if (replace) {
+                        grid.replaceChildren(...newNodes);
+                    } else if (newNodes.length > 0) {
+                        grid.append(...newNodes);
+                    }
+
+                    state.currentPage = Number(data.current_page || page);
+                    state.hasMore = Boolean(data.has_more);
+
+                    emptyMessage.textContent = searchValue !== ''
+                        ? 'Ничего не найдено.'
+                        : 'В этой категории пока нет товаров.';
+                    emptyMessage.style.display = grid.children.length === 0 ? 'block' : 'none';
+                    endMessage.style.display = (!state.hasMore && grid.children.length > 0 && state.currentPage > 1)
+                        ? 'block'
+                        : 'none';
+                } catch (err) {
+                    if (err && err.name === 'AbortError' && controller.signal.aborted && seq !== state.requestSeq) {
+                        return;
+                    }
+                    state.failedPage = page;
+                    state.failedReplace = replace;
+                    errorBox.style.display = 'flex';
+                } finally {
+                    if (seq === state.requestSeq) {
+                        state.isLoading = false;
+                        state.controller = null;
+                        loadingBox.style.display = 'none';
+                        refreshObserver();
+                    }
+                }
+            }
+
+            if ('IntersectionObserver' in window) {
+                observer = new IntersectionObserver(function (entries) {
+                    for (const entry of entries) {
+                        if (entry.isIntersecting) {
+                            loadPage(state.currentPage + 1);
+                            break;
+                        }
+                    }
+                }, {
+                    root: null,
+                    rootMargin: '300px 0px',
+                    threshold: 0,
                 });
 
-                if (emptyMessage) {
-                    emptyMessage.style.display = visibleCount === 0 ? 'block' : 'none';
+                if (state.hasMore) {
+                    observer.observe(sentinel);
                 }
-            });
-        }
+            } else {
+                window.addEventListener('scroll', function () {
+                    if (state.isLoading || !state.hasMore || state.failedPage !== null) return;
+                    const rect = sentinel.getBoundingClientRect();
+                    if (rect.top <= window.innerHeight + 300) {
+                        loadPage(state.currentPage + 1);
+                    }
+                }, { passive: true });
+            }
+
+            if (retryBtn) {
+                retryBtn.addEventListener('click', function () {
+                    if (state.failedPage === null) return;
+                    loadPage(state.failedPage, {
+                        replace: state.failedReplace,
+                        searchValue: state.search,
+                        isRetry: true,
+                    });
+                });
+            }
+
+            if (goodsSearchInput) {
+                let searchTimer = null;
+
+                function triggerSearch() {
+                    const nextSearch = goodsSearchInput.value.trim();
+                    if (nextSearch === state.search && state.failedPage === null) return;
+                    state.search = nextSearch;
+                    state.currentPage = 1;
+                    state.hasMore = true;
+                    syncBrowserUrl(state.search);
+                    loadPage(1, { replace: true, searchValue: state.search });
+                }
+
+                goodsSearchInput.addEventListener('input', function () {
+                    clearTimeout(searchTimer);
+                    searchTimer = setTimeout(triggerSearch, 300);
+                });
+
+                goodsSearchInput.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        clearTimeout(searchTimer);
+                        triggerSearch();
+                    }
+                });
+            }
+        })();
     </script>
 @endsection

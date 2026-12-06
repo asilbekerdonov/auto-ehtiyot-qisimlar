@@ -5,6 +5,8 @@ namespace App\Repositories;
 use App\Models\Product;
 use App\Models\Quantity;
 use App\Repositories\Contracts\ProductRepositoryInterface;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -102,28 +104,50 @@ class ProductRepository implements ProductRepositoryInterface
 
     public function getWithStock(array $filters = []): Collection
     {
+        $products = $this->buildWithStockQuery($filters)->get();
+
+        $this->attachTotalStock($products);
+
+        return $products;
+    }
+
+    public function paginateWithStock(array $filters = [], int $perPage = 12): LengthAwarePaginator
+    {
+        $paginator = $this->buildWithStockQuery($filters)
+            ->paginate($perPage)
+            ->withQueryString();
+
+        $this->attachTotalStock($paginator->getCollection());
+
+        return $paginator;
+    }
+
+    private function buildWithStockQuery(array $filters = []): Builder
+    {
         $query = $this->model->with(['category', 'car', 'position', 'color', 'unit', 'quantities.warehouse']);
 
-        if (isset($filters['category_id'])) {
+        if (!empty($filters['category_id'])) {
             $query->where('category_id', $filters['category_id']);
         }
 
-        if (isset($filters['car_id'])) {
+        if (!empty($filters['car_id'])) {
             $query->where('car_id', $filters['car_id']);
         }
 
-        if (isset($filters['search'])) {
-            $query->where('title', 'like', '%' . $filters['search'] . '%');
+        $search = trim((string) ($filters['search'] ?? ''));
+        if ($search !== '') {
+            $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search);
+            $query->whereRaw("title LIKE ? ESCAPE '!'", ['%' . $escaped . '%']);
         }
 
-        $products = $query->get();
+        return $query->orderBy('title')->orderBy('id');
+    }
 
-        // Добавляем total_stock к каждому товару
-        $products->each(function ($product) {
+    private function attachTotalStock(iterable $products): void
+    {
+        foreach ($products as $product) {
             $product->total_stock = $product->quantities->sum('quantity');
-        });
-
-        return $products;
+        }
     }
 
     public function updateStock(int $productId, int $warehouseId, int $quantity): bool

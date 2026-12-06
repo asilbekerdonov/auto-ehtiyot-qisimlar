@@ -224,4 +224,88 @@ class ProductRepositoryTest extends TestCase
         $all = $this->repository->getAll();
         $this->assertCount(2, $all);
     }
+
+    public function test_can_paginate_with_stock_without_duplicates()
+    {
+        $warehouse = Warehouse::create(['title' => 'Склад №1']);
+
+        for ($i = 1; $i <= 15; $i++) {
+            $product = Product::create([
+                'title' => sprintf('Деталь %02d', $i),
+                'category_id' => $this->category->id,
+                'cost_price' => 100000,
+                'markup' => 50000,
+            ]);
+
+            Quantity::create([
+                'product_id' => $product->id,
+                'warehouse_id' => $warehouse->id,
+                'quantity' => $i,
+            ]);
+        }
+
+        request()->merge(['page' => 1]);
+        $page1 = $this->repository->paginateWithStock([], 6);
+
+        request()->merge(['page' => 2]);
+        $page2 = $this->repository->paginateWithStock([], 6);
+
+        request()->merge(['page' => 3]);
+        $page3 = $this->repository->paginateWithStock([], 6);
+
+        $this->assertCount(6, $page1);
+        $this->assertCount(6, $page2);
+        $this->assertCount(3, $page3);
+        $this->assertTrue($page1->hasMorePages());
+        $this->assertTrue($page2->hasMorePages());
+        $this->assertFalse($page3->hasMorePages());
+        $this->assertEquals(15, $page1->total());
+
+        $ids = collect()
+            ->merge($page1->getCollection()->pluck('id'))
+            ->merge($page2->getCollection()->pluck('id'))
+            ->merge($page3->getCollection()->pluck('id'));
+
+        $this->assertCount(15, $ids->unique());
+        $this->assertEquals(1, $page1->getCollection()->first()->total_stock);
+    }
+
+    public function test_paginate_with_stock_filters_by_category_and_search()
+    {
+        $otherCategory = Category::create(['title' => 'Оптика']);
+
+        Product::create([
+            'title' => 'Буфер передний',
+            'category_id' => $this->category->id,
+            'cost_price' => 100000,
+            'markup' => 50000,
+        ]);
+        Product::create([
+            'title' => 'Буфер задний',
+            'category_id' => $otherCategory->id,
+            'cost_price' => 100000,
+            'markup' => 50000,
+        ]);
+        Product::create([
+            'title' => 'Крыло 100%',
+            'category_id' => $this->category->id,
+            'cost_price' => 100000,
+            'markup' => 50000,
+        ]);
+
+        $filtered = $this->repository->paginateWithStock([
+            'category_id' => $this->category->id,
+            'search' => 'Буфер',
+        ], 12);
+
+        $this->assertEquals(1, $filtered->total());
+        $this->assertEquals('Буфер передний', $filtered->getCollection()->first()->title);
+
+        $percentSearch = $this->repository->paginateWithStock([
+            'search' => '100%',
+        ], 12);
+
+        $this->assertEquals(1, $percentSearch->total());
+        $this->assertEquals('Крыло 100%', $percentSearch->getCollection()->first()->title);
+    }
 }
