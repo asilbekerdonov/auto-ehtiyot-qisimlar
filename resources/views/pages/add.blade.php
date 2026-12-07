@@ -3,7 +3,7 @@
 @section('title', 'Добавить — Автозапчасти')
 
 @section('styles')
-    <link rel="stylesheet" href="{{ asset('css/pages/add.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/pages/add.css') }}?v={{ filemtime(public_path('css/pages/add.css')) }}">
 @endsection
 
 @section('content')
