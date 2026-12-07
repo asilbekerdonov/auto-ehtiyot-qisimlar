@@ -513,4 +513,28 @@
             }
         })();
     </script>
+
+    <script>
+        // На мобиле ленты фильтров скроллятся горизонтально —
+        // прокручиваем к активному пункту, чтобы выбранная марка не осталась за краем
+        (function () {
+            function centerActiveFilter() {
+                document.querySelectorAll('.goods-filter-links').forEach(function (list) {
+                    const active = list.querySelector('.goods-cat-link.active');
+                    if (!active || list.scrollWidth <= list.clientWidth) return;
+
+                    const listRect = list.getBoundingClientRect();
+                    const activeRect = active.getBoundingClientRect();
+                    const offset = (activeRect.left - listRect.left)
+                        - (list.clientWidth - activeRect.width) / 2;
+
+                    list.scrollLeft += offset;
+                });
+            }
+
+            centerActiveFilter();
+            window.addEventListener('load', centerActiveFilter);
+            window.addEventListener('resize', centerActiveFilter);
+        })();
+    </script>
 @endsection
