@@ -126,6 +126,18 @@ class AddControllerTest extends TestCase
         $this->assertCount(0, $response->viewData('colors'));
     }
 
+    public function test_index_renders_car_edit_modal_and_actions()
+    {
+        $car = Car::create(['title' => 'Cobalt']);
+
+        $response = $this->get(route('add', ['tab' => 'car']));
+
+        $response->assertStatus(200);
+        $response->assertSee('car-edit-modal', false);
+        $response->assertSee('Изменить');
+        $response->assertSee(route('cars.update', $car), false);
+    }
+
     public function test_guest_is_redirected_to_login()
     {
         // Новый "гостевой" запрос без аутентификации — сбрасываем сессию actingAs

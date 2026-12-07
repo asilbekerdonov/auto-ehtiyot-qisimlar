@@ -25,6 +25,13 @@
         </div>
     @endif
 
+    {{-- Активная вкладка: сохраняем её в URL, чтобы после сохранения/ошибки вернуться туда же --}}
+    @php
+        $activeTab = in_array(request('tab'), ['product', 'category', 'warehouse', 'car'], true)
+            ? request('tab')
+            : 'product';
+    @endphp
+
     {{-- Быстрые вкладки --}}
     <div class="add-tabs">
         <button type="button" data-tab="product" class="tile tab-btn add-tab-btn">+ Товар</button>
@@ -206,14 +213,24 @@
         @forelse ($cars as $car)
             <div class="car-item-card">
                 <img src="{{ $car->image ? asset('storage/' . $car->image) : 'https://placehold.co/200x150/e8f0f7/024989?text=Фото+авто' }}"
-                     alt="{{ $car->title }}">
+                     alt="{{ $car->title }}"
+                     onerror="this.onerror=null;this.src='https://placehold.co/200x150/e8f0f7/024989?text=Фото+авто';">
                 <div class="car-item-body">
                     <span class="car-item-title">{{ $car->title }}</span>
-                    <form method="POST" action="{{ route('cars.destroy', $car) }}" onsubmit="return confirm('Удалить марку «{{ $car->title }}»?');">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="car-item-delete-btn">Удалить</button>
-                    </form>
+                    <div class="car-item-actions">
+                        <button type="button" class="car-item-edit-btn"
+                                onclick="openCarEditModal(this)"
+                                data-update-url="{{ route('cars.update', $car) }}"
+                                data-title="{{ $car->title }}"
+                                data-image="{{ $car->image ? asset('storage/' . $car->image) : '' }}">
+                            Изменить
+                        </button>
+                        <form method="POST" action="{{ route('cars.destroy', $car) }}" onsubmit="return confirm('Удалить марку «{{ $car->title }}»?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="car-item-delete-btn">Удалить</button>
+                        </form>
+                    </div>
                 </div>
             </div>
         @empty
@@ -222,20 +239,67 @@
     </div>
 </div>
 
+{{-- Модальное окно редактирования марки авто --}}
+<div id="car-edit-modal" class="car-edit-modal" role="dialog" aria-modal="true" aria-labelledby="car-edit-heading">
+    <div class="car-edit-dialog">
+        <div class="car-edit-header">
+            <h3 id="car-edit-heading">Изменить марку авто</h3>
+            <button type="button" class="car-edit-close" onclick="closeCarEditModal()" aria-label="Закрыть">&times;</button>
+        </div>
+
+        <form id="car-edit-form" method="POST" action="" enctype="multipart/form-data" class="car-edit-form">
+            @csrf
+            @method('PUT')
+
+            <div id="car-edit-current" class="car-edit-current" style="display: none;">
+                <label>Текущее фото</label>
+                <img id="car-edit-current-image" alt=""
+                     onerror="this.closest('#car-edit-current').style.display = 'none';">
+            </div>
+
+            <div>
+                <label for="car-edit-image">Новое фото (необязательно)</label>
+                <input type="file" id="car-edit-image" name="image" accept="image/*" class="inline-add-width-c08b5e06">
+            </div>
+
+            <div>
+                <label for="car-edit-title-input">Название</label>
+                <input type="text" id="car-edit-title-input" name="title" required>
+            </div>
+
+            <div class="car-edit-actions">
+                <button type="button" class="car-edit-cancel" onclick="closeCarEditModal()">Отмена</button>
+                <button type="submit" class="btn-primary car-edit-save">Сохранить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
     <script>
         // --- Переключение вкладок ---
         const buttons = document.querySelectorAll('.tab-btn');
         const panels = document.querySelectorAll('[data-panel]');
 
+        function updateTabUrl(name) {
+            const url = new URL(window.location.href);
+            if (name === 'product') {
+                url.searchParams.delete('tab');
+            } else {
+                url.searchParams.set('tab', name);
+            }
+            window.history.replaceState({}, '', url);
+        }
+
         function showPanel(name) {
             panels.forEach(p => p.style.display = p.dataset.panel === name ? 'block' : 'none');
+            updateTabUrl(name);
         }
 
         buttons.forEach(btn => {
             btn.addEventListener('click', () => showPanel(btn.dataset.tab));
         });
 
-        const defaultTab = '{{ $errors->has('warehouse_id') || $errors->has('quantity') || $errors->has('cost_price') || $errors->has('position_id') || $errors->has('color_id') ? 'product' : 'product' }}';
+        const defaultTab = @json($activeTab);
         showPanel(defaultTab);
 
         // --- Форматирование чисел пробелами (400000 -> 400 000) ---
@@ -259,6 +323,45 @@
             productForm.querySelectorAll('.number-spaced').forEach(input => {
                 input.value = input.value.replace(/\s/g, '');
             });
+        });
+
+        // --- Модальное окно редактирования марки авто ---
+        function openCarEditModal(btn) {
+            const modal = document.getElementById('car-edit-modal');
+            const form = document.getElementById('car-edit-form');
+
+            form.action = btn.dataset.updateUrl;
+            document.getElementById('car-edit-title-input').value = btn.dataset.title || '';
+            document.getElementById('car-edit-image').value = '';
+
+            const current = document.getElementById('car-edit-current');
+            const currentImage = document.getElementById('car-edit-current-image');
+            if (btn.dataset.image) {
+                currentImage.src = btn.dataset.image;
+                current.style.display = 'block';
+            } else {
+                currentImage.removeAttribute('src');
+                current.style.display = 'none';
+            }
+
+            modal.style.display = 'flex';
+            document.body.classList.add('car-modal-open');
+        }
+
+        function closeCarEditModal() {
+            document.getElementById('car-edit-modal').style.display = 'none';
+            document.body.classList.remove('car-modal-open');
+        }
+
+        const carEditModal = document.getElementById('car-edit-modal');
+        if (carEditModal) {
+            carEditModal.addEventListener('click', function (e) {
+                if (e.target === this) closeCarEditModal();
+            });
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') closeCarEditModal();
         });
     </script>
 
