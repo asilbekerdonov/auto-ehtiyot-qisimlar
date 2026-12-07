@@ -7,6 +7,12 @@
     overflow: hidden;
 }
 
+/* Не даём длинным спискам фильтров растягивать колонки за пределы экрана */
+.goods-categories,
+.goods-content {
+    min-width: 0;
+}
+
 /* Категории (десктоп: вертикальный список) */
 .goods-categories {
     background: #024989;
@@ -146,7 +152,7 @@
 @media (max-width: 700px) {
     /* Сайдбар и контент идут друг под другом, а не колонками */
     .goods-layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         border-radius: 12px;
     }
 
@@ -173,6 +179,7 @@
     }
     .goods-filter-links {
         display: flex;
+        flex: 1 1 0;
         flex-wrap: nowrap;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
