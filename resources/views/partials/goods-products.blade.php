@@ -19,17 +19,15 @@
                         {{ $product->position->title }}
                     </span>
                 @endif
-
-                @if ($product->car)
-                <div style="font-size:20px; color:#0a6b3a; margin-bottom:8px;">{{ $product->car->title }}</div>
-            @endif
                 @if ($product->color)
                     <span style="font-size:20px; background:#e8f0f7; color:#024989; padding:2px 8px; border-radius:6px; font-weight:500;">
                         {{ $product->color->title }}
                     </span>
                 @endif
             </div>
-           
+             @if ($product->car)
+                <div style="font-size:20px; color:#0a6b3a; margin-bottom:8px;">{{ $product->car->title }}</div>
+            @endif
             <div style="font-size:20px; color:#777; margin-bottom:8px;">{{ $product->category?->title }}</div>
 
            
