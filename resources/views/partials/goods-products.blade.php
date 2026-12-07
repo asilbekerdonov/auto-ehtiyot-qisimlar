@@ -13,24 +13,25 @@
         <div class="product-card-body">
             {{-- Название с позицией и цветом сбоку --}}
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
-                <span style="font-size:19px; font-weight:500;">{{ $product->title }}</span>
+                <span style="font-size:20px; font-weight:500;">{{ $product->title }}</span>
                 @if ($product->position)
-                    <span style="font-size:15px; background:#e8f0f7; color:#024989; padding:2px 8px; border-radius:6px; font-weight:500;">
+                    <span style="font-size:20px; background:#e8f0f7; color:#024989; padding:2px 8px; border-radius:6px; font-weight:500;">
                         {{ $product->position->title }}
                     </span>
                 @endif
                 @if ($product->color)
-                    <span style="font-size:15px; background:#e8f0f7; color:#024989; padding:2px 8px; border-radius:6px; font-weight:500;">
+                    <span style="font-size:20px; background:#e8f0f7; color:#024989; padding:2px 8px; border-radius:6px; font-weight:500;">
                         {{ $product->color->title }}
                     </span>
                 @endif
             </div>
-            <div style="font-size:15px; color:#777; margin-bottom:8px;">{{ $product->category?->title }}</div>
-
-            @if ($product->car)
-                <div style="font-size:14px; color:#0a6b3a; margin-bottom:8px;">{{ $product->car->title }}</div>
+             @if ($product->car)
+                <div style="font-size:20px; color:#0a6b3a; margin-bottom:8px;">{{ $product->car->title }}</div>
             @endif
-            <div style="font-size:18px; color:#024989; font-weight:600; margin-bottom:4px;">
+            <div style="font-size:20px; color:#777; margin-bottom:8px;">{{ $product->category?->title }}</div>
+
+           
+            <div style="font-size:20px; color:#024989; font-weight:600; margin-bottom:4px;">
                 {{ number_format($product->selling_price, 0, ',', ' ') }} сум
             </div>
             <div style="font-size:16px; color:#555; margin-bottom:12px;">Остаток: {{ $product->total_stock }} шт</div>
