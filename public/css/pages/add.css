@@ -1,6 +1,6 @@
 .add-tabs {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr 1fr;
+    grid-template-columns: repeat(5, 1fr);
     gap: 16px;
     margin-bottom: 24px;
 }
@@ -213,6 +213,9 @@ body.car-modal-open {
     .add-tabs {
         grid-template-columns: 1fr 1fr;
         gap: 12px;
+    }
+    .add-tab-btn:last-child {
+        grid-column: 1 / -1;
     }
     .add-tab-btn {
         font-size: 16px;

@@ -138,6 +138,19 @@ class AddControllerTest extends TestCase
         $response->assertSee(route('cars.update', $car), false);
     }
 
+    public function test_index_renders_color_tab_and_form()
+    {
+        $color = Color::create(['title' => 'Красный']);
+
+        $response = $this->get(route('add', ['tab' => 'color']));
+
+        $response->assertStatus(200);
+        $response->assertSee('data-tab="color"', false);
+        $response->assertSee('Цвета');
+        $response->assertSee(route('colors.store'), false);
+        $response->assertSee(route('colors.destroy', $color), false);
+    }
+
     public function test_guest_is_redirected_to_login()
     {
         // Новый "гостевой" запрос без аутентификации — сбрасываем сессию actingAs

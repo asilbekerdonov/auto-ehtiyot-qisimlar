@@ -27,7 +27,7 @@
 
     {{-- Активная вкладка: сохраняем её в URL, чтобы после сохранения/ошибки вернуться туда же --}}
     @php
-        $activeTab = in_array(request('tab'), ['product', 'category', 'warehouse', 'car'], true)
+        $activeTab = in_array(request('tab'), ['product', 'category', 'warehouse', 'car', 'color'], true)
             ? request('tab')
             : 'product';
     @endphp
@@ -38,6 +38,7 @@
         <button type="button" data-tab="category" class="tile tab-btn add-tab-btn">+ Категория</button>
         <button type="button" data-tab="warehouse" class="tile tab-btn add-tab-btn">+ Склад</button>
         <button type="button" data-tab="car" class="tile tab-btn add-tab-btn">+ Марка авто</button>
+        <button type="button" data-tab="color" class="tile tab-btn add-tab-btn">+ Цвет</button>
     </div>
 
     {{-- Товар --}}
@@ -235,6 +236,32 @@
             </div>
         @empty
             <p class="inline-add-font-size-6848cec1">Марок пока нет.</p>
+        @endforelse
+    </div>
+</div>
+
+{{-- Цвет --}}
+<div data-panel="color" class="add-panel inline-add-display-6b99de8b">
+    <div class="add-panel-title">Цвета</div>
+
+    <form method="POST" action="{{ route('colors.store') }}" class="inline-add-form">
+        @csrf
+        <input type="text" name="title" placeholder="Название цвета" required>
+        <button type="submit" class="btn-primary inline-add-padding-cfc669f7">Добавить</button>
+    </form>
+
+    <div>
+        @forelse ($colors as $color)
+            <div class="list-row">
+                <span>{{ $color->title }}</span>
+                <form method="POST" action="{{ route('colors.destroy', $color) }}" onsubmit="return confirm('Удалить цвет «{{ $color->title }}»? У товаров он будет снят.');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="list-row-delete-btn">Удалить</button>
+                </form>
+            </div>
+        @empty
+            <p class="inline-add-font-size-87d5f0b1">Цветов пока нет.</p>
         @endforelse
     </div>
 </div>

@@ -22,6 +22,7 @@ require __DIR__.'/pages.php';
 require __DIR__.'/categories.php';
 require __DIR__.'/warehouses.php';
 require __DIR__.'/cars.php';
+require __DIR__.'/colors.php';
 require __DIR__.'/products.php';
 require __DIR__.'/stock.php';
 require __DIR__.'/sales.php';
