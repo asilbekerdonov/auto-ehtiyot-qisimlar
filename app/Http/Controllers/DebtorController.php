@@ -17,12 +17,22 @@ class DebtorController extends Controller
         // with(['sales' => ...]) грузит долговые продажи одним доп. запросом
         // (защита от N+1), дальше total_debt/debt_count считаются в PHP
         // по уже загруженной коллекции — без лишних запросов к БД.
-        $debtors = Customer::whereHas('sales', fn ($query) => $query->where('status', 'долг'))
-            ->with(['sales' => fn ($query) => $query->where('status', 'долг')])
+       $debtors = Customer::query()
+            ->withWhereHas('sales', fn ($query) =>
+                $query->where('status', 'долг')
+            )
+            ->withSum([
+                'sales as total_debt' => fn ($query) =>
+                    $query->where('status', 'долг')
+            ], 'total_amount')
+            ->withCount([
+                'sales as debt_count' => fn ($query) =>
+                    $query->where('status', 'долг')
+            ])
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
-                    $q->where('name', 'like', '%' . $search . '%')
-                      ->orWhere('phone', 'like', '%' . $search . '%');
+                    $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%");
                 });
             })
             ->orderBy('name')

@@ -101,32 +101,51 @@ class AnalyticsController extends Controller
      */
     private function getMonthsHistory(): array
     {
-        $yearStart = Carbon::now()->subMonths(11)->startOfMonth();
-        $yearSales = Sale::whereBetween('created_at', [$yearStart, Carbon::now()->endOfMonth()])->get();
+        $now = Carbon::now();
+
+        $yearStart = $now->copy()->subMonths(11)->startOfMonth();
+        $yearEnd = $now->copy()->endOfMonth();
+
+        // Агрегация выполняется непосредственно в MySQL
+        $yearSales = Sale::query()
+            ->selectRaw('
+                YEAR(created_at) AS year,
+                MONTH(created_at) AS month,
+                SUM(total_amount) AS total,
+                COUNT(*) AS sales_count,
+                GROUP_CONCAT(
+                    DISTINCT DAY(created_at)
+                    ORDER BY DAY(created_at)
+                    SEPARATOR ","
+                ) AS days_with_sales
+            ')
+            ->whereBetween('created_at', [$yearStart, $yearEnd])
+            ->groupByRaw('YEAR(created_at), MONTH(created_at)')
+            ->get()
+            ->keyBy(fn ($sale) => sprintf(
+                '%04d-%02d',
+                $sale->year,
+                $sale->month
+            ));
 
         $months = [];
-        $cursor = Carbon::now()->startOfMonth();
+        $cursor = $now->copy()->startOfMonth();
 
         for ($i = 0; $i < 12; $i++) {
-            $monthStart = $cursor->copy();
+            $key = $cursor->format('Y-m');
+            $sale = $yearSales->get($key);
 
-            $salesInMonth = $yearSales->filter(fn($sale) =>
-                $sale->created_at->month === $monthStart->month
-                && $sale->created_at->year === $monthStart->year
-            );
+            $daysWithSales = $sale && $sale->days_with_sales !== null
+                ? array_map('intval', explode(',', $sale->days_with_sales))
+                : [];
 
             $months[] = [
-                'key' => $monthStart->format('Y-m'),
-                'label' => self::RU_MONTHS[$monthStart->month] . ' ' . $monthStart->year,
-                'total' => $salesInMonth->sum('total_amount'),
-                'sales_count' => $salesInMonth->count(),
-                'days_in_month' => $monthStart->daysInMonth,
-                'days_with_sales' => $salesInMonth
-                    ->map(fn($sale) => (int) $sale->created_at->format('j'))
-                    ->unique()
-                    ->sort()
-                    ->values()
-                    ->toArray(),
+                'key' => $key,
+                'label' => self::RU_MONTHS[$cursor->month] . ' ' . $cursor->year,
+                'total' => $sale ? (float) $sale->total : 0,
+                'sales_count' => $sale ? (int) $sale->sales_count : 0,
+                'days_in_month' => $cursor->daysInMonth,
+                'days_with_sales' => $daysWithSales,
             ];
 
             $cursor->subMonth();

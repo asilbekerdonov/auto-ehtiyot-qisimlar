@@ -4,7 +4,7 @@ namespace App\Services;
 
 use App\Models\Product;
 use App\Models\Quantity;
-
+use Illuminate\Support\Facades\DB;
 class ProductStockService
 {
     /**
@@ -17,7 +17,7 @@ class ProductStockService
         $title = trim($data['title']);
 
         $query = Product::query()
-            ->whereRaw('LOWER(title) = ?', [mb_strtolower($title)])
+            ->where('title', trim($title))
             ->where('category_id', $data['category_id']);
 
         // Для необязательных полей: если не указано — ищем именно там, где тоже не указано (NULL),
@@ -53,16 +53,27 @@ class ProductStockService
      * Добавить количество на склад. Если товар уже есть на этом складе —
      * прибавляет к текущему остатку, если нет — создаёт новую запись.
      */
-    public function addStock(Product $product, int $warehouseId, int $quantity): Quantity
-    {
-        $stock = Quantity::firstOrNew([
-            'product_id' => $product->id,
-            'warehouse_id' => $warehouseId,
-        ]);
+   
+    public function addStock(
+        Product $product,
+        int $warehouseId,
+        int $quantity
+    ): Quantity {
+        DB::table('quantities')->upsert(
+            [[
+                'product_id' => $product->id,
+                'warehouse_id' => $warehouseId,
+                'quantity' => $quantity,
+            ]],
+            ['warehouse_id', 'product_id'],
+            [
+                'quantity' => DB::raw('quantities.quantity + VALUES(quantity)'),
+            ]
+        );
 
-        $stock->quantity = ($stock->quantity ?? 0) + $quantity;
-        $stock->save();
+        return Quantity::where('product_id', $product->id)
+            ->where('warehouse_id', $warehouseId)
+            ->firstOrFail();
+}
 
-        return $stock;
-    }
 }

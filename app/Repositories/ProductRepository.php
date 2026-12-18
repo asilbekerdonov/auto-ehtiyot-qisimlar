@@ -104,51 +104,51 @@ class ProductRepository implements ProductRepositoryInterface
 
     public function getWithStock(array $filters = []): Collection
     {
-        $products = $this->buildWithStockQuery($filters)->get();
-
-        $this->attachTotalStock($products);
-
-        return $products;
+        return $this->buildWithStockQuery($filters)->get();
     }
 
-    public function paginateWithStock(array $filters = [], int $perPage = 12): LengthAwarePaginator
-    {
-        $paginator = $this->buildWithStockQuery($filters)
+    public function paginateWithStock(
+        array $filters = [],
+        int $perPage = 12
+    ): LengthAwarePaginator {
+        return $this->buildWithStockQuery($filters)
             ->paginate($perPage)
             ->withQueryString();
-
-        $this->attachTotalStock($paginator->getCollection());
-
-        return $paginator;
     }
 
-    private function buildWithStockQuery(array $filters = []): Builder
-    {
-        $query = $this->model->with(['category', 'car', 'position', 'color', 'unit', 'quantities.warehouse']);
+   private function buildWithStockQuery(array $filters = []): Builder
+{
+    $query = $this->model
+        ->with(['category', 'car', 'position', 'color', 'unit'])
+        ->withSum('quantities as total_stock', 'quantity');
 
-        if (!empty($filters['category_id'])) {
-            $query->where('category_id', $filters['category_id']);
-        }
-
-        if (!empty($filters['car_id'])) {
-            $query->where('car_id', $filters['car_id']);
-        }
-
-        $search = trim((string) ($filters['search'] ?? ''));
-        if ($search !== '') {
-            $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search);
-            $query->whereRaw("title LIKE ? ESCAPE '!'", ['%' . $escaped . '%']);
-        }
-
-        return $query->orderBy('title')->orderBy('id');
+    if (!empty($filters['category_id'])) {
+        $query->where('category_id', $filters['category_id']);
     }
 
-    private function attachTotalStock(iterable $products): void
-    {
-        foreach ($products as $product) {
-            $product->total_stock = $product->quantities->sum('quantity');
-        }
+    if (!empty($filters['car_id'])) {
+        $query->where('car_id', $filters['car_id']);
     }
+
+    $search = trim((string) ($filters['search'] ?? ''));
+
+    if ($search !== '') {
+        $escaped = str_replace(
+            ['!', '%', '_'],
+            ['!!', '!%', '!_'],
+            $search
+        );
+
+        $query->whereRaw(
+            "title LIKE ? ESCAPE '!'",
+            ['%' . $escaped . '%']
+        );
+    }
+
+    return $query->orderBy('title')->orderBy('id');
+}
+
+ 
 
     public function updateStock(int $productId, int $warehouseId, int $quantity): bool
     {
